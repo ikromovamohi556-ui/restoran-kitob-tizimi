@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GastroBook AI — Restoranlar, Menyular va Kitoblar Axborot Tizimi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Yuqori Navigatsiya va 2 Rolli Panel -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-2.5 rounded-xl shadow">
+                    <i class="fas fa-book-open text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">GastroBook <span class="text-amber-600">AI</span></h1>
+                    <p class="text-[11px] text-slate-500">Restoranlar, menyular va kitoblar tizimi</p>
+                </div>
+            </div>
+
+            <nav class="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl gap-1">
+                <button onclick="switchTab('section-discover')" data-tab="section-discover" class="nav-tab-btn bg-amber-600 text-white shadow-md px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center space-x-1.5">
+                    <i class="fas fa-compass"></i>
+                    <span>1. Emotsiya & Tavsiya</span>
+                </button>
+                <button onclick="switchTab('section-book')" data-tab="section-book" class="nav-tab-btn text-slate-600 hover:bg-amber-50 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center space-x-1.5">
+                    <i class="fas fa-book-medical"></i>
+                    <span>2. Kitob Tuzish</span>
+                    <span id="bookCount" class="bg-amber-100 text-amber-800 text-xs px-2 py-0.5 rounded-full">0</span>
+                </button>
+                <button onclick="switchTab('section-editor')" data-tab="section-editor" class="nav-tab-btn text-slate-600 hover:bg-amber-50 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center space-x-1.5">
+                    <i class="fas fa-user-shield"></i>
+                    <span>3. Muharrir CRUD</span>
+                </button>
+                <button onclick="switchTab('section-about')" data-tab="section-about" class="nav-tab-btn text-slate-600 hover:bg-amber-50 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center space-x-1.5">
+                    <i class="fas fa-sitemap"></i>
+                    <span>4. Tuzilma</span>
+                </button>
+            </nav>
+
+            <div class="flex items-center space-x-2">
+                <span id="activeRoleBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-800 hidden xl:inline-block"></span>
+                <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button id="roleUserBtn" onclick="setRole('user')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-600 text-white transition">
+                        👤 Foydalanuvchi
+                    </button>
+                    <button id="roleEditorBtn" onclick="setRole('editor')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-200 transition">
+                        🛡️ Muharrir
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+
+        <!-- 1-BO'LIM: EMOTSIYA VA TAVSIYALAR -->
+        <section id="section-discover" class="tab-section active">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 mb-8">
+                <div class="text-center max-w-2xl mx-auto mb-6">
+                    <span class="text-xs font-extrabold uppercase tracking-widest text-amber-600 bg-amber-50 px-3 py-1 rounded-full">Har Doim Mos Kitoblar</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">Qanday kayfiyatdasiz?</h2>
+                    <p class="text-sm text-slate-500 mt-1">Emotsiyani bosing — tizim har qanday holatda ham sizga mos kitoblar, restoranlar va menyularni chiqaradi.</p>
+                </div>
+
+                <div id="moodButtonsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-6 border-t border-slate-100">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hudud</label>
+                        <select id="regionFilter" onchange="fetchRecommendations()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-slate-50 outline-none focus:border-amber-500">
+                            <option value="all">🌍 Barcha hududlar</option>
+                            <option value="O'zbekiston">🇺🇿 O'zbekiston restoranlari</option>
+                            <option value="Dunyo">✈️ Dunyo restoranlari</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Yo'nalish</label>
+                        <select id="categoryFilter" onchange="fetchRecommendations()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-slate-50 outline-none focus:border-amber-500">
+                            <option value="all">Barcha yo'nalishlar</option>
+                            <option value="milliy_tarix">📜 Milliy taomlar tarixi</option>
+                            <option value="sayohat_gid">🗺️ Gastronomik gid</option>
+                            <option value="fine_dining">⭐ Michelin & Fine Dining</option>
+                            <option value="biznes">💼 Restoran biznesi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Byudjet</label>
+                        <select id="budgetFilter" onchange="fetchRecommendations()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-slate-50 outline-none focus:border-amber-500">
+                            <option value="all">Barcha byudjetlar</option>
+                            <option value="hamyonbop">Hamyonbop</option>
+                            <option value="ortacha">O'rtacha</option>
+                            <option value="premium">Premium</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Qidiruv (kitob, taom, menyu)</label>
+                        <input type="text" id="searchInput" onkeyup="fetchRecommendations()" placeholder="Palov, Michelin, Tokio, sushi..." class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-slate-50 outline-none focus:border-amber-500">
+                    </div>
+                </div>
+            </div>
+
+            <div id="fallbackNotice" class="hidden mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-900"></div>
+
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-5">
+                <h3 class="text-xl font-extrabold text-slate-800">Tavsiya etilgan kitoblar va restoran menyulari</h3>
+                <div class="flex items-center space-x-2">
+                    <button onclick="resetFilters()" class="text-xs font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 px-3 py-1 rounded-full transition">Filtrlarni tozalash</button>
+                    <span id="resultCount" class="text-xs font-bold bg-slate-200 text-slate-700 px-3 py-1 rounded-full">Yuklanmoqda...</span>
+                </div>
+            </div>
+
+            <div id="resultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- 2-BO'LIM: SHAXSIY KITOB SHAKLLANTIRISH (MENYULAR BILAN) -->
+        <section id="section-book" class="tab-section">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 h-fit no-print">
+                    <h3 class="text-lg font-extrabold text-slate-900 mb-4"><i class="fas fa-sliders text-amber-600 mr-2"></i>Kitob Sozlamalari</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Kitob sarlavhasi</label>
+                            <input type="text" id="customBookTitle" oninput="renderBookBuilder()" value="O'zbekiston va Dunyo Ta'mlari: Shaxsiy Qo'llanma" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Tuzuvchi (Muallif) ismi</label>
+                            <input type="text" id="customBookAuthor" oninput="renderBookBuilder()" placeholder="Ismingizni kiriting..." class="w-full border border-slate-300 rounded-xl p-2.5 text-sm">
+                        </div>
+                        <div class="pt-4 border-t border-slate-100 space-y-2.5">
+                            <button onclick="window.print()" class="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow flex items-center justify-center space-x-2 transition">
+                                <i class="fas fa-file-pdf"></i>
+                                <span>PDF / Chop etish</span>
+                            </button>
+                            <button onclick="downloadTextBook()" class="w-full py-3 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl flex items-center justify-center space-x-2 transition">
+                                <i class="fas fa-download"></i>
+                                <span>Matn (.TXT) yuklab olish</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="printableBook" class="lg:col-span-2 bg-white rounded-3xl p-8 shadow-md border-2 border-amber-200">
+                    <div class="text-center border-b-2 border-amber-100 pb-6 mb-6">
+                        <span class="text-xs font-bold uppercase tracking-widest text-amber-600">GastroBook AI Nashriyot Tizimi</span>
+                        <h2 id="previewTitle" class="text-2xl sm:text-3xl font-serif-book font-bold text-slate-900 mt-2">O'zbekiston va Dunyo Ta'mlari: Shaxsiy Qo'llanma</h2>
+                        <p id="previewAuthor" class="text-sm text-slate-500 mt-1">GastroBook AI foydalanuvchisi</p>
+                    </div>
+                    <div id="selectedChapters" class="space-y-4"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3-BO'LIM: MUHARRIR CRUD (KITOBLAR, MENYULAR VA EMOTSIYALAR) -->
+        <section id="section-editor" class="tab-section">
+            <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">🛡️ Muharrir / Admin CRUD Boshqaruvi</h2>
+                    <p class="text-xs text-slate-500">Kitob/restoran, menyu bandlari va emotsiyalarni qo‘shish, tahrirlash hamda o‘chirish.</p>
+                </div>
+                <button type="button" onclick="setRole('editor')" class="text-xs font-extrabold px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 shadow">
+                    Muharrir rolini faollashtirish
+                </button>
+            </div>
+
+            <div id="editorMessage" class="hidden mb-6 p-3.5 rounded-2xl text-xs font-bold"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- 1. Kitob va restoran qo'shish -->
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-extrabold text-slate-900 mb-4">📚 Yangi Kitob va Restoran Qo'shish</h3>
+                    <form onsubmit="submitNewResource(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Kitob nomi</label>
+                            <input type="text" id="newBookTitle" required placeholder="Masalan: Buxoro Oshxonasi va Tarixi" class="w-full border border-slate-300 rounded-xl p-2 text-sm">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Muallif</label>
+                                <input type="text" id="newAuthor" required placeholder="Muallif ismi" class="w-full border border-slate-300 rounded-xl p-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Hudud</label>
+                                <select id="newRegion" class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-slate-50">
+                                    <option value="O'zbekiston">O'zbekiston</option>
+                                    <option value="Dunyo">Dunyo</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Yo'nalish</label>
+                                <select id="newCategory" class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-slate-50">
+                                    <option value="milliy_tarix">Milliy taomlar tarixi</option>
+                                    <option value="sayohat_gid">Gastronomik gid</option>
+                                    <option value="fine_dining">Michelin & Fine Dining</option>
+                                    <option value="biznes">Restoran biznesi</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Emotsiya</label>
+                                <select id="newMoodSlug" class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-slate-50"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Byudjet</label>
+                                <select id="newBudget" class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-slate-50">
+                                    <option value="hamyonbop">Hamyonbop</option>
+                                    <option value="ortacha">O'rtacha</option>
+                                    <option value="premium">Premium</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Restoran nomi</label>
+                                <input type="text" id="newRestaurant" required placeholder="Masalan: Chinar's" class="w-full border border-slate-300 rounded-xl p-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Oshxona turi</label>
+                                <input type="text" id="newCuisine" required placeholder="Masalan: Sharq oshxonasi" class="w-full border border-slate-300 rounded-xl p-2 text-sm">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Asosiy taom</label>
+                                <input type="text" id="newDish" required placeholder="Tandir kabob" class="w-full border border-slate-300 rounded-xl p-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Reyting (1–5)</label>
+                                <input type="number" step="0.1" min="1.0" max="5.0" id="newRating" value="4.8" class="w-full border border-slate-300 rounded-xl p-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Emoji</label>
+                                <input type="text" id="newEmoji" value="🍽️" class="w-full border border-slate-300 rounded-xl p-2 text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Tavsif</label>
+                            <textarea id="newDescription" rows="2" required placeholder="Qisqacha tavsif..." class="w-full border border-slate-300 rounded-xl p-2 text-sm"></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow transition">
+                            Kitobni bazaga qo'shish
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 2. Emotsiyalar CRUD -->
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-extrabold text-slate-900 mb-4">🎭 Emotsiyalarni Boshqarish (CRUD)</h3>
+                    <form id="moodForm" onsubmit="saveMoodForm(event)" class="space-y-3 mb-5 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                        <input type="hidden" id="editMoodId">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nomi</label>
+                                <input type="text" id="moodNameInput" required placeholder="Masalan: Bayramona" class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Emoji</label>
+                                <input type="text" id="moodEmojiInput" value="😊" required class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Qisqa izoh</label>
+                                <input type="text" id="moodTaglineInput" required placeholder="Bayram kayfiyati" class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Kalit (slug, ixtiyoriy)</label>
+                            <input type="text" id="moodSlugInput" placeholder="masalan: festive" class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-white">
+                        </div>
+                        <div class="flex space-x-2">
+                            <button id="moodSubmitBtn" type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold rounded-xl">Emotsiya qo'shish</button>
+                            <button type="button" onclick="cancelMoodEdit()" class="px-3 py-2 bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">Bekor qilish</button>
+                        </div>
+                    </form>
+                    <div id="editorMoodsList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+
+            <!-- 3. Menyular CRUD va Kitoblar ro'yxati -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-extrabold text-slate-900 mb-4">🍽️ Kitob Menyularini Boshqarish (CRUD)</h3>
+                    <form onsubmit="saveMenuForm(event)" class="space-y-3 mb-5 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                        <input type="hidden" id="editMenuId">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Kitob va restoran</label>
+                            <select id="menuResourceSelect" onchange="renderEditorMenus()" class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-white"></select>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Taom nomi</label>
+                                <input type="text" id="menuDishInput" required placeholder="Masalan: Xorazm oshi" class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Bo'lim turi</label>
+                                <input type="text" id="menuCourseInput" value="Asosiy taom" required class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Narx / izoh</label>
+                                <input type="text" id="menuPriceInput" required placeholder="Masalan: ~45 000 so'm" class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Qo'shimcha tavsif</label>
+                            <input type="text" id="menuNotesInput" placeholder="Taom haqida qisqa ma'lumot..." class="w-full border border-slate-300 rounded-xl p-2 text-sm bg-white">
+                        </div>
+                        <div class="flex space-x-2">
+                            <button id="menuSubmitBtn" type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-xl">Menyu qo'shish</button>
+                            <button type="button" onclick="cancelMenuEdit()" class="px-3 py-2 bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">Tozalash</button>
+                        </div>
+                    </form>
+                    <div id="editorMenusList" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                </div>
+
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-extrabold text-slate-900 mb-4">📖 Bazadagi Kitoblar Ro'yxati</h3>
+                    <div id="editorResourcesList" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4-BO'LIM: TIZIM TUZILMASI VA STATISTIKA -->
+        <section id="section-about" class="tab-section">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold text-slate-400 uppercase">Kitoblar soni</p>
+                    <p id="statTotal" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold text-slate-400 uppercase">Menyu bandlari</p>
+                    <p id="statMenus" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold text-slate-400 uppercase">Emotsiyalar</p>
+                    <p id="statMoods" class="text-3xl font-extrabold text-indigo-600 mt-1">0</p>
+                </div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p class="text-xs font-bold text-slate-400 uppercase">O'rtacha reyting</p>
+                    <p id="statRating" class="text-3xl font-extrabold text-amber-600 mt-1">0.0</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-extrabold text-slate-900 mb-4">Tizim rollari va funksional tuzilmasi</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="p-6 rounded-2xl bg-amber-50 border border-amber-200">
+                        <h4 class="text-lg font-extrabold text-amber-900 mb-2">👤 1-Rol: Foydalanuvchi</h4>
+                        <ul class="text-sm text-slate-700 space-y-1.5 list-disc list-inside">
+                            <li>Emotsiya va ehtiyojga ko'ra doim mos kitoblarni oladi</li>
+                            <li>Tanlangan kitobga biriktirilgan restoran menyularini ko'radi</li>
+                            <li>Boblar va menyular bilan shaxsiy kitob shakllantirib, TXT/PDF saqlaydi</li>
+                        </ul>
+                    </div>
+                    <div class="p-6 rounded-2xl bg-emerald-50 border border-emerald-200">
+                        <h4 class="text-lg font-extrabold text-emerald-900 mb-2">🛡️ 2-Rol: Muharrir / Admin</h4>
+                        <ul class="text-sm text-slate-700 space-y-1.5 list-disc list-inside">
+                            <li>Kitob va restoranlarni bazaga qo'shadi va o'chiradi</li>
+                            <li>Menyu bandlarini qo'shadi, tahrirlaydi va o'chiradi (CRUD)</li>
+                            <li>Emotsiyalarni qo'shadi, tahrirlaydi va o'chiradi (CRUD)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Batafsil va Menyu Modali -->
+    <div id="detailModal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50 p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl relative">
+            <button onclick="closeDetailModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-800 text-2xl">&times;</button>
+            <div id="detailModalBody"></div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
